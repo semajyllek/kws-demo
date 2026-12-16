@@ -18,9 +18,9 @@
   #word {
     position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0;
     font-size: clamp(42px, 8vw, 96px); font-weight: 400; letter-spacing: .04em; white-space: nowrap;
-    color: rgba(255, 255, 255, calc(0.55 + var(--glow) * 0.45)); cursor: pointer; user-select: none;
-    text-shadow: 0 0 calc(8px + var(--glow) * 22px) rgba(255, 255, 255, calc(var(--glow) * 0.9)),
-                 0 0 calc(30px + var(--glow) * 60px) rgba(190, 210, 255, calc(var(--glow) * 0.45));
+    color: rgba(200, 242, 212, calc(0.6 + var(--glow) * 0.4)); cursor: pointer; user-select: none; /* elven green */
+    text-shadow: 0 0 calc(8px + var(--glow) * 22px) rgba(170, 240, 195, calc(var(--glow) * 0.9)),
+                 0 0 calc(30px + var(--glow) * 60px) rgba(80, 205, 140, calc(var(--glow) * 0.6));
     transition: color .6s ease; animation: breathe 6s ease-in-out infinite; background: none; border: 0; padding: 0;
     font-family: 'Rubik Microbe', 'EB Garamond', Georgia, 'PingFang SC', 'Noto Serif SC', serif;
   }
