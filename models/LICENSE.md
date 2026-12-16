@@ -1,6 +1,6 @@
 # Model and image licence
 
-The files in `models/` and `docs/models/` (the three encoders, their browser versions and the twelve `.kwd` detectors)
+The files in `models/` and `docs/models/` (the three encoders, their browser versions and the `.kwd` detectors, including the smaller English sizes in `en/S16` and `en/W48`)
 and the diatom images in `docs/diatoms/` are licensed under
 **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)**:
 https://creativecommons.org/licenses/by-nc/4.0/
@@ -18,9 +18,9 @@ them.
 ## Training data and attribution
 
 The encoders were trained by distillation from a phone recogniser, on speech with noise and room reverberation added.
-The detectors were trained on synthetic speech of each phrase, six recordings of one speaker, and speech and noise
-that does not contain the phrase. Each `diatom` detector also learned the other three diatom phrases as things not to
-detect.
+The detectors were trained on synthetic speech of each phrase, six recordings of one speaker (for the Mandarin 硅藻
+detectors, six takes of two held-out synthetic voices instead), and speech and noise that does not contain the phrase.
+Each `diatom` and `硅藻` sized detector also learned the other phrases of its set as things not to detect.
 
 | source | licence | used for |
 |---|---|---|

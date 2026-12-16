@@ -31,6 +31,11 @@
     border-radius: 999px; cursor: pointer;
   }
   .langs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .sizes { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: -8px 0 20px; }
+  .sizes .langs { margin: 0; }
+  .sizes .langs button { font-size: 14px; padding: 5px 14px; }
+  .size-note { margin: 0; font-size: 14px; color: var(--muted); }
+  .sizes[hidden] { display: none; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
   .tile {
     background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px;
@@ -83,6 +88,15 @@
     <button data-lang="zh" aria-pressed="false">中文</button>
   </div>
 
+  <div class="sizes" id="sizes">
+    <div class="langs" role="group" aria-label="Model size">
+      <button data-size="full" aria-pressed="true">full</button>
+      <button data-size="S16" aria-pressed="false">small</button>
+      <button data-size="W48" aria-pressed="false">tiny</button>
+    </div>
+    <p class="size-note" id="size-note"></p>
+  </div>
+
   <div class="tiles" id="tiles"></div>
 
   <div class="controls">
@@ -104,6 +118,6 @@
       <a href="./">“diatom”</a>. Code MIT; models CC BY-NC 4.0 (non-commercial).</p>
   </footer>
 </main>
-<script src="phrases.js?v=3"></script>
+<script src="phrases.js?v=6"></script>
 </body>
 </html>

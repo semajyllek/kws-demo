@@ -182,5 +182,25 @@
    "file": "renkou_bianhua.kwd",
    "hint": "rénkǒu biànhuà"
   }
- ]
+ ],
+ "sets": {
+  "diatom": [
+   {
+    "file": "guizao.kwd",
+    "role": "plain"
+   },
+   {
+    "file": "guizao_xiaohao.kwd",
+    "role": "small"
+   },
+   {
+    "file": "guizao_zhonghao.kwd",
+    "role": "medium"
+   },
+   {
+    "file": "guizao_dahao.kwd",
+    "role": "large"
+   }
+  ]
+ }
 }

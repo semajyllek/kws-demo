@@ -36,12 +36,16 @@
   #caption.show { opacity: 1; }
   #hint.error { color: #f0a088; }
   nav.langs { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); display: flex; gap: 22px; }
-  nav.langs button, #more a {
+  nav.langs button, #sizes button, #more a {
     background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 15px; letter-spacing: .09em;
     color: rgba(233, 231, 225, .42); cursor: pointer; text-decoration: none; text-transform: lowercase;
   }
-  nav.langs button[aria-pressed="true"] { color: rgba(255, 255, 255, .92); border-bottom: 1px dotted rgba(255, 255, 255, .6); }
-  nav.langs button:hover, #more a:hover { color: rgba(255, 255, 255, .85); }
+  nav.langs button[aria-pressed="true"], #sizes button[aria-pressed="true"] { color: rgba(255, 255, 255, .92); border-bottom: 1px dotted rgba(255, 255, 255, .6); }
+  nav.langs button:hover, #sizes button:hover, #more a:hover { color: rgba(255, 255, 255, .85); }
+  #sizes { position: fixed; bottom: 26px; left: 24px; display: flex; gap: 14px; align-items: baseline; }
+  #sizes[hidden] { display: none; }
+  #sizes span { font-size: 13px; color: rgba(255, 255, 255, .35); }
+  #sizes button { font-size: 13px; }
   #more { position: fixed; top: 20px; right: 24px; display: flex; gap: 22px; }
   #level { position: fixed; bottom: 0; left: 0; height: 1px; width: 0; background: rgba(255, 255, 255, .25); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -58,10 +62,16 @@
   <button data-lang="es" aria-pressed="false">español</button>
   <button data-lang="zh" aria-pressed="false">中文</button>
 </nav>
+<nav id="sizes" aria-label="Model size">
+  <span>model</span>
+  <button data-size="full" aria-pressed="true" title="full encoder, 21 MB">full</button>
+  <button data-size="S16" aria-pressed="false" title="small encoder (S16), 2.4 MB">small</button>
+  <button data-size="W48" aria-pressed="false" title="tiny encoder (W48), 1.3 MB">tiny</button>
+</nav>
 <div id="level"></div>
 <p class="sr">Each time you say the word, a diatom appears and drifts across the screen. Nothing you say leaves your
   device: the listening runs here, in your browser.</p>
 <script src="cutout.js?v=2"></script>
-<script src="diatom.js?v=3"></script>
+<script src="diatom.js?v=5"></script>
 </body>
 </html>

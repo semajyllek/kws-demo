@@ -4,11 +4,11 @@ A small C program that listens to a microphone and fires when it hears a keyword
 audio goes in, it's processed in under a millisecond on a laptop CPU, and nothing leaves the machine.
 
 **Try it:** https://semajyllek.github.io/kws-demo/ . Touch the word and say "diatom", and a diatom floats onto
-the screen. Say "diatom small" or "diatom large" for another size. The listening runs in your browser, in
-WebAssembly; about 21 MB downloads the first time. The other phrases are at
+the screen. Say "diatom small" or "diatom large" for another size, or switch to 中文 and say 硅藻, 硅藻小号 or
+硅藻大号. The listening runs in your browser, in WebAssembly; about 21 MB downloads the first time. The other phrases are at
 https://semajyllek.github.io/kws-demo/phrases.html .
 
-This repo has the listener (in C, and its port to the browser) and twelve prebuilt detectors. The system that builds a
+This repo has the listener (in C, and its port to the browser) and sixteen prebuilt detectors (plus smaller versions of the seven English ones). The system that builds a
 detector for a new phrase isn't included: it takes the phrase's spelling and six recordings of someone saying it, and
 trains offline.
 
@@ -16,7 +16,7 @@ trains offline.
 |---|---|
 | English | diatom, diatom small, diatom medium, diatom large; hey lumen; zorbixmus, melchizar |
 | Spanish | francisco, oye lumen |
-| Mandarin | 你好米雅, 你好小鹿, 人口变化 |
+| Mandarin | 硅藻, 硅藻小号, 硅藻中号, 硅藻大号; 你好米雅, 你好小鹿, 人口变化 |
 
 ### Invented words
 
@@ -26,10 +26,33 @@ zorbixmus and melchizar aren't words, which is the point: a detector needs only 
 
 ### The diatom page
 
-Four detectors listen at once. If "diatom small", "diatom medium" or "diatom large" fires, that's the size. If only
-"diatom" fires and no size follows within 1.2 s, the diatom is medium. The diatom detectors were each built from six
-of my recordings; on four more of each that they never saw, all 16 gave the right size. The diatom images are
-darkfield micrographs simulated by my diatom generator.
+Four detectors listen at once. If "diatom small", "diatom medium" or "diatom large" fires, that's the size; if more
+than one fires, the most confident wins, and nothing else counts for 1.5 s. If only "diatom" fires and no size follows
+within 1.2 s, the diatom is medium. The English diatom detectors were each built from six of my recordings; on four
+more of each that they never saw, all 16 gave the right size.
+
+The Mandarin ones (硅藻 and its sizes) were built from six synthetic takes each (two Kokoro voices held out of the
+detectors' training data), with no human recordings. On 24 takes each from six other held-out synthetic voices, 93 of
+96 gave the right size. Synthetic voices are easier than people, so expect it to do worse with a real speaker, and
+plain 硅藻 is only two syllables. The diatom images are darkfield micrographs simulated by my diatom generator.
+
+### Smaller models (English)
+
+English also comes in two smaller sizes, switchable on both pages ("small" and "tiny"). Each has its own encoder, a
+narrower network distilled from the full one, and its own copy of all seven English detectors, built the same way
+from the same recordings. A detector only works with the encoder it was built for.
+
+| size | encoder (C) | encoder (browser) | detector | ms per 80 ms, C / browser | diatom sizes right | other takes caught |
+|---|---|---|---|---|---|---|
+| full (B16) | 20.5 MB | 21.4 MB | 1.1 MB | 0.80 / 7.6 | 16 / 16 | 87 / 87 |
+| small (S16) | 1.6 MB | 2.4 MB | 0.29 MB | 0.23 / 1.3 | 15 / 16 | 86 / 87 |
+| tiny (W48) | 0.44 MB | 1.3 MB | 0.12 MB | 0.15 / 0.6 | 15 / 16 | 86 / 87 |
+
+Speeds are on an M-series MacBook, one thread. "Other takes caught" counts my held-out recordings of each English
+phrase (41 zorbixmus, 6 melchizar, 10 of each diatom phrase) caught by their own detector; none of the sizes fired
+on the sound-alikes ("computer", "serious", "siri", "alexa" and others). The smaller sizes each miss one "diatom
+large" (the small one also made one stray zorbixmus between takes). The browser encoders are bigger than the C ones
+because they carry the front end's 0.8 MB of tables that the C program computes when it loads.
 
 ## Try it
 
@@ -42,7 +65,7 @@ cmake --build build -j
 
 ./build/kws listen models/en/*.kwd       # English: say "hey lumen"
 ./build/kws listen models/es/*.kwd       # Spanish: "francisco" or "oye lumen"
-./build/kws listen models/zh/*.kwd       # Mandarin: 你好米雅, 你好小鹿 or 人口变化
+./build/kws listen models/zh/*.kwd       # Mandarin: 硅藻 (and sizes), 你好米雅, 你好小鹿 or 人口变化
 ```
 
 Each detection prints one line, `seconds TAB phrase TAB probability`, for example `8.96	oye lumen	1.000`. Stop with
@@ -73,7 +96,8 @@ audio. Each call reports every phrase's probability and whether it just fired. L
 ## Models
 
 Every model, for the C program. A detector needs its language's encoder beside it. The browser versions are in
-`docs/models/`: the same detectors, with encoders converted for onnxruntime-web (about 21 MB each).
+`docs/models/`: the same detectors, with encoders converted for onnxruntime-web (about 21 MB each). The smaller English
+models are in `models/en/S16/` and `models/en/W48/` (each folder: its encoder and the seven English detectors).
 
 | language | file | size | what |
 |---|---|---|---|
@@ -89,6 +113,10 @@ Every model, for the C program. A detector needs its language's encoder beside i
 | Spanish | [`francisco.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/es/francisco.kwd) | 1.1 MB | detector: francisco |
 | Spanish | [`oye_lumen.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/es/oye_lumen.kwd) | 1.1 MB | detector: oye lumen |
 | Mandarin | [`encoder-179b09f22b3e.onnx`](https://github.com/semajyllek/kws-demo/raw/main/models/zh/encoder-179b09f22b3e.onnx) | 20.6 MB | encoder, shared by the language's detectors |
+| Mandarin | [`硅藻.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/zh/%E7%A1%85%E8%97%BB.kwd) | 1.1 MB | detector: 硅藻 |
+| Mandarin | [`硅藻大号.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/zh/%E7%A1%85%E8%97%BB%E5%A4%A7%E5%8F%B7.kwd) | 1.1 MB | detector: 硅藻大号 |
+| Mandarin | [`硅藻中号.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/zh/%E7%A1%85%E8%97%BB%E4%B8%AD%E5%8F%B7.kwd) | 1.1 MB | detector: 硅藻中号 |
+| Mandarin | [`硅藻小号.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/zh/%E7%A1%85%E8%97%BB%E5%B0%8F%E5%8F%B7.kwd) | 1.1 MB | detector: 硅藻小号 |
 | Mandarin | [`人口变化.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/zh/%E4%BA%BA%E5%8F%A3%E5%8F%98%E5%8C%96.kwd) | 1.1 MB | detector: 人口变化 |
 | Mandarin | [`你好小鹿.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/zh/%E4%BD%A0%E5%A5%BD%E5%B0%8F%E9%B9%BF.kwd) | 1.1 MB | detector: 你好小鹿 |
 | Mandarin | [`你好米雅.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/zh/%E4%BD%A0%E5%A5%BD%E7%B1%B3%E9%9B%85.kwd) | 1.1 MB | detector: 你好米雅 |

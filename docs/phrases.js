@@ -1,4 +1,4 @@
-// app.js: the page. Microphone -> capture.js (16 kHz, 80 ms pieces) -> worker.js (encoder + detector) -> tiles.
+// phrases.js: the phrase page. Microphone -> capture.js (16 kHz, 80 ms pieces) -> worker.js (encoder + detector) -> tiles.
 const LANGS = {
   en: [{ text: "hey lumen", hint: "" }, { text: "zorbixmus", hint: "an invented word" },
        { text: "melchizar", hint: "an invented word" }],
@@ -7,23 +7,35 @@ const LANGS = {
        { text: "人口变化", hint: "rénkǒu biànhuà" }],
 };
 const FLASH_MS = 1200;
+// English also comes in two smaller sizes, each with its own encoder and its own detectors (models/en/<size>/).
+const SIZES = {
+  full: { dir: "", note: "full encoder: 21.4 MB" },
+  S16: { dir: "S16/", note: "small encoder (S16): 2.4 MB, about 6× faster here than full" },
+  W48: { dir: "W48/", note: "tiny encoder (W48): 1.3 MB, about 12× faster here than full" },
+};
 
 const $ = (id) => document.getElementById(id);
-let lang = "en", worker = null, ready = false, listening = false;
+let lang = "en", size = "full", worker = null, ready = false, listening = false;
 let audio = null; // {ctx, stream, node}
 let tiles = [], counts = [], shown = [], msAvg = null;
 
-// Draw one tile per phrase of the current language.
-// List the current language's model files, with sizes, as download links.
+const RUNTIME_MB = 10; // onnxruntime-web's WebAssembly, downloaded once for every model
+
+// The folder holding the current language's (and, for English, size's) manifest, encoder and detectors.
+const modelBase = () => `models/${lang}/` + (lang === "en" ? SIZES[size].dir : "");
+
+// List the current model's files, with sizes, as download links.
 async function listFiles() {
-  const box = $("files"), base = `models/${lang}/`, mine = lang;
+  const box = $("files"), base = modelBase(), mine = base;
   box.textContent = "";
   const manifest = await (await fetch(base + "manifest.json", { cache: "no-cache" })).json();
   const files = [{ file: manifest.encoder, what: "encoder" }, ...manifest.detectors.map((d) => ({ file: d.file, what: "detector" }))];
+  let total = RUNTIME_MB;
   for (const f of files) {
     const res = await fetch(base + f.file, { method: "HEAD" });
-    if (mine !== lang) return; // the language changed meanwhile
+    if (mine !== modelBase()) return; // the language or size changed meanwhile
     const mb = Number(res.headers.get("content-length")) / 1e6;
+    total += mb;
     const li = document.createElement("li");
     li.innerHTML = `<a download></a><span class="what"></span><span class="size"></span>`;
     li.querySelector("a").href = base + f.file;
@@ -32,10 +44,20 @@ async function listFiles() {
     li.querySelector(".size").textContent = mb ? `${mb.toFixed(1)} MB` : "";
     box.appendChild(li);
   }
+  if (!ready && !listening) setStatus(`The first start downloads about ${Math.round(total)} MB (this model and the runtime).`);
 }
 
+// Show the size switch (English only) and what the chosen size is.
+function drawSizes() {
+  $("sizes").hidden = lang !== "en";
+  document.querySelectorAll("#sizes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === size)));
+  $("size-note").textContent = lang === "en" ? SIZES[size].note : "";
+}
+
+// Draw one tile per phrase of the current language.
 function drawTiles() {
   const box = $("tiles");
+  drawSizes();
   box.textContent = "";
   listFiles().catch(() => {});
   tiles = LANGS[lang].map((p) => {
@@ -70,7 +92,7 @@ function loadLanguage() {
       if (ev.data.type === "ready") resolve();
       if (ev.data.type === "error") reject(new Error(ev.data.message));
     });
-    worker.postMessage({ type: "load", base: `models/${lang}/` });
+    worker.postMessage({ type: "load", base: modelBase() });
   });
 }
 
@@ -180,14 +202,25 @@ function stop() {
 async function switchLanguage(next) {
   if (next === lang) return;
   lang = next;
-  document.querySelectorAll(".langs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  document.querySelectorAll(".langs button[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  await reloadModel();
+}
+
+async function switchSize(next) {
+  if (next === size) return;
+  size = next;
+  await reloadModel();
+}
+
+// After a language or size change: redraw, and if listening, load the new model and carry on.
+async function reloadModel() {
   drawTiles();
   $("log").textContent = "";
   const wasListening = listening;
   listening = false;
   ready = false;
   if (worker) { worker.terminate(); worker = null; }
-  if (!wasListening) { setStatus("Press Start to download this language's model and listen."); return; }
+  if (!wasListening) { setStatus("Press Start to download this model and listen."); return; }
   $("go").disabled = true;
   try {
     setStatus(`Loading the ${langName()} model…`);
@@ -201,6 +234,7 @@ async function switchLanguage(next) {
   $("go").disabled = false;
 }
 
-document.querySelectorAll(".langs button").forEach((b) => b.addEventListener("click", () => switchLanguage(b.dataset.lang)));
+document.querySelectorAll(".langs button[data-lang]").forEach((b) => b.addEventListener("click", () => switchLanguage(b.dataset.lang)));
+document.querySelectorAll("#sizes button").forEach((b) => b.addEventListener("click", () => switchSize(b.dataset.size)));
 $("go").addEventListener("click", () => (listening ? stop() : start()));
 drawTiles();

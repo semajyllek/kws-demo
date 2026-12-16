@@ -7,6 +7,7 @@ const LOOK = "darkfield"; // "brightfield" expects white-background images, cut 
 const DIATOMS = "diatoms/";
 const BACKGROUND = "#0b0c0f"; // as the page's CSS
 const PER_SIZE = 50;
+const MODEL_DIRS = { full: "", S16: "S16/", W48: "W48/" }; // English's encoder sizes, each with its own detectors
 const SIZE_WINDOW = 1.2; // seconds after "diatom" to wait for a size before settling on medium
 const SIZE_HOLD = 1.5;   // seconds after a sized detection during which "diatom" on its own is the same utterance
 const MAX_DIATOMS = 48;  // beyond this the oldest fade away
@@ -17,7 +18,7 @@ const LANGS = {
 };
 
 const $ = (id) => document.getElementById(id);
-let lang = "en", worker = null, roles = [], listening = false, audio = null;
+let lang = "en", model = "full", worker = null, roles = [], listening = false, audio = null;
 let pendingAt = null, lastSizedAt = -1e9, captionTimer = 0;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -234,24 +235,29 @@ function makeDiatom(size) {
 // Listening: which detector fired decides the size.
 // ---------------------------------------------------------------------------------------------------------------
 // One 80 ms step of detector results at audio time t (seconds).
+// One size per utterance: in the first step any sized detector fires, the most confident one wins, and every
+// detection in the next SIZE_HOLD seconds belongs to the same utterance (sized detectors can echo each other).
 function onStep(t, results) {
-  results.forEach((r, i) => {
-    if (!r.fired) return;
-    const role = roles[i];
-    if (role === "small" || role === "medium" || role === "large") {
+  if (t - lastSizedAt > SIZE_HOLD) {
+    const fired = results.map((r, i) => ({ ...r, role: roles[i] })).filter((r) => r.fired);
+    const sized = fired.filter((r) => r.role !== "plain").sort((a, b) => b.probability - a.probability);
+    if (sized.length) {
       pendingAt = null;
       lastSizedAt = t;
-      makeDiatom(role);
-    } else if (role === "plain" && t - lastSizedAt > SIZE_HOLD && pendingAt === null) {
+      makeDiatom(sized[0].role);
+    } else if (fired.length && pendingAt === null) {
       pendingAt = t; // wait a moment: a size may follow
       flare();
     }
-  });
+  }
   if (pendingAt !== null && t - pendingAt >= SIZE_WINDOW) {
     pendingAt = null;
     makeDiatom("medium");
   }
 }
+
+// The folder of the current language's (and, for English, model size's) manifest, encoder and detectors.
+const modelBase = () => `${DEMO}models/${lang}/` + (lang === "en" ? MODEL_DIRS[model] : "");
 
 // Start the language's worker with its diatom detectors; resolves once they're loaded.
 function loadWorker() {
@@ -266,14 +272,14 @@ function loadWorker() {
       else if (m.type === "step" && listening) onStep(m.t, m.results);
       else if (m.type === "error") reject(new Error(m.message));
     };
-    worker.postMessage({ type: "load", base: `models/${lang}/`, set: "diatom" });
+    worker.postMessage({ type: "load", base: modelBase(), set: "diatom" });
   });
 }
 
 // True if this language has its diatom detectors yet.
 async function hasDetectors() {
   try {
-    const manifest = await (await fetch(`${DEMO}models/${lang}/manifest.json`, { cache: "no-cache" })).json();
+    const manifest = await (await fetch(`${modelBase()}manifest.json`, { cache: "no-cache" })).json();
     return Boolean(manifest.sets && manifest.sets.diatom && manifest.sets.diatom.length);
   } catch (e) {
     return false;
@@ -354,6 +360,17 @@ function switchLanguage(next) {
   document.querySelectorAll("nav.langs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   $("word").textContent = LANGS[lang].word;
   document.documentElement.lang = lang === "zh" ? "zh-Hans" : lang;
+  $("sizes").hidden = lang !== "en";
+  if (was) start(); else say("touch the word, then say it");
+}
+
+// English only: listen with a smaller encoder and its own detectors.
+function switchModel(next) {
+  if (next === model) return;
+  const was = listening;
+  stop();
+  model = next;
+  document.querySelectorAll("#sizes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === model)));
   if (was) start(); else say("touch the word, then say it");
 }
 
@@ -361,6 +378,7 @@ $("word").addEventListener("click", () => {
   if (listening) { stop(); say("touch the word, then say it"); } else start();
 });
 document.querySelectorAll("nav.langs button").forEach((b) => b.addEventListener("click", () => switchLanguage(b.dataset.lang)));
+document.querySelectorAll("#sizes button").forEach((b) => b.addEventListener("click", () => switchModel(b.dataset.size)));
 // Keys for trying the page without a microphone: s, m, l for a diatom.
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
