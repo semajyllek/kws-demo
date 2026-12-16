@@ -6,19 +6,12 @@
 <title>Keyword Spotting, in Your Browser</title>
 <meta name="description" content="A keyword spotter for English, Spanish and Mandarin that runs entirely in your browser. Say the phrase; nothing leaves your machine.">
 <style>
+  /* Four colours only: black, white, the diatom page's elven green (its glow), and soft gold. */
   :root {
-    --bg: #efeaff; --panel: #ffffff; --ink: #000000; --muted: #333333; --line: #8a8a8a;
-    --accent: #5021ff; --accent-ink: #ffffff; --glow: rgba(80, 33, 255, 0.42);
-    --coral: #ff3b6b; --teal: #00a88a; --amber: #ffab00;
-    --hit: #00a88a; --hit-soft: rgba(0, 168, 138, 0.14); --bar: #d2d2d2; --warn: #c4162a;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0e0a24; --panel: #000000; --ink: #ffffff; --muted: #d4d4d4; --line: #5c5c5c;
-      --accent: #9d85ff; --accent-ink: #000000; --glow: rgba(157, 133, 255, 0.5);
-      --coral: #ff5c85; --teal: #2ee6bf; --amber: #ffc233;
-      --hit: #2ee6bf; --hit-soft: rgba(46, 230, 191, 0.14); --bar: #333333; --warn: #ff8a7a;
-    }
+    --bg: #c8f2d4; --panel: #ffffff; --ink: #000000; --muted: rgba(0, 0, 0, 0.72); --line: #000000;
+    --green: #50cd8c; --glow: rgba(80, 205, 140, 0.85); --button-glow: rgba(255, 255, 255, 0.9); --gold: #d4a72c;
+    --accent: #000000; --accent-ink: #ffffff;
+    --hit: #50cd8c; --hit-soft: rgba(80, 205, 140, 0.22); --bar: rgba(0, 0, 0, 0.12); --warn: #000000;
   }
   * { box-sizing: border-box; }
   body {
@@ -43,27 +36,25 @@
     background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px;
     transition: border-color 0.3s, box-shadow 0.3s, background 0.3s; position: relative; overflow: hidden;
   }
-  .tile::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--stripe, var(--accent)); }
-  .tile:nth-child(4n + 2) { --stripe: var(--coral); }
-  .tile:nth-child(4n + 3) { --stripe: var(--teal); }
-  .tile:nth-child(4n + 4) { --stripe: var(--amber); }
-  .tile.fired { border-color: var(--hit); background: var(--hit-soft); box-shadow: 0 0 0 3px var(--hit-soft); transition: none; }
+  .tile::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--gold); }
+
+  .tile.fired { border-color: var(--ink); background: #f0fcf4; box-shadow: 0 0 22px 6px var(--glow); transition: none; }
   .phrase { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
   .hint { color: var(--muted); font-size: 14px; min-height: 1.4em; }
   .meter { height: 6px; background: var(--bar); border-radius: 3px; margin: 14px 0 8px; position: relative; overflow: hidden; }
-  .meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, var(--teal), var(--accent)); border-radius: 3px; }
+  .meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--gold); border-radius: 3px; }
   .tile-foot { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
   .go {
     border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font: inherit;
     font-weight: 600; font-size: 16px; padding: 12px 22px; border-radius: 0; cursor: pointer; min-width: 168px;
-    box-shadow: 0 0 14px 2px var(--glow); animation: glow 3.2s ease-in-out infinite;
+    box-shadow: 0 0 16px 3px var(--button-glow); animation: glow 3.2s ease-in-out infinite;
   }
-  @keyframes glow { 50% { box-shadow: 0 0 26px 6px var(--glow); } }
+  @keyframes glow { 50% { box-shadow: 0 0 30px 10px var(--button-glow); } }
   @media (prefers-reduced-motion: reduce) { .go { animation: none; } }
   .go:disabled { opacity: 0.6; cursor: progress; }
   .level { width: 120px; height: 6px; background: var(--bar); border-radius: 3px; overflow: hidden; }
-  .level i { display: block; height: 100%; width: 0; background: var(--coral); }
+  .level i { display: block; height: 100%; width: 0; background: var(--gold); }
   .status { color: var(--muted); font-size: 14px; min-height: 1.5em; margin: 0 0 24px; font-variant-numeric: tabular-nums; }
   .status.error { color: var(--warn); }
   .log { list-style: none; margin: 0 0 40px; padding: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -72,7 +63,7 @@
   .log .t { color: var(--muted); width: 64px; }
   .log .p { color: var(--muted); margin-left: auto; }
   .small { color: var(--muted); font-size: 14px; }
-  a { color: var(--accent); }
+  a { color: var(--ink); text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
   footer { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 16px; }
   footer p { margin: 0 0 10px; max-width: 70ch; }
   .files { list-style: none; padding: 0; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
