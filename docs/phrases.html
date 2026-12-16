@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyword Spotting, in Your Browser</title>
+<meta name="description" content="A keyword spotter for English, Spanish and Mandarin that runs entirely in your browser. Say the phrase; nothing leaves your machine.">
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1c1a; --muted: #6b6862; --line: #e3e0d8;
+    --accent: #2f5fd0; --accent-ink: #ffffff; --hit: #1f9d6b; --hit-soft: rgba(31, 157, 107, 0.14);
+    --bar: #d9d6ce; --warn: #b54a2a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121214; --panel: #1b1b1f; --ink: #ecebe7; --muted: #9a978f; --line: #2c2c31;
+      --accent: #7aa2ff; --accent-ink: #0d1020; --hit: #43d39a; --hit-soft: rgba(67, 211, 154, 0.16);
+      --bar: #34343a; --warn: #ff8a66;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 16px 64px; }
+  .eyebrow { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  h1 { font-size: clamp(32px, 7vw, 48px); line-height: 1.1; margin: 0 0 14px; letter-spacing: -0.02em; }
+  .lead { color: var(--muted); margin: 0 0 28px; max-width: 60ch; }
+  .langs { display: inline-flex; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; margin-bottom: 20px; }
+  .langs button {
+    border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; padding: 7px 16px;
+    border-radius: 999px; cursor: pointer;
+  }
+  .langs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .tile {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px;
+    transition: border-color 0.3s, box-shadow 0.3s, background 0.3s; position: relative;
+  }
+  .tile.fired { border-color: var(--hit); background: var(--hit-soft); box-shadow: 0 0 0 3px var(--hit-soft); transition: none; }
+  .phrase { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
+  .hint { color: var(--muted); font-size: 14px; min-height: 1.4em; }
+  .meter { height: 6px; background: var(--bar); border-radius: 3px; margin: 14px 0 8px; position: relative; overflow: hidden; }
+  .meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--hit); border-radius: 3px; }
+  .tile-foot { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+  .go {
+    border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; font-size: 16px;
+    padding: 12px 22px; border-radius: 12px; cursor: pointer; min-width: 168px;
+  }
+  .go:disabled { opacity: 0.6; cursor: progress; }
+  .level { width: 120px; height: 6px; background: var(--bar); border-radius: 3px; overflow: hidden; }
+  .level i { display: block; height: 100%; width: 0; background: var(--muted); }
+  .status { color: var(--muted); font-size: 14px; min-height: 1.5em; margin: 0 0 24px; font-variant-numeric: tabular-nums; }
+  .status.error { color: var(--warn); }
+  .log { list-style: none; margin: 0 0 40px; padding: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .log li { display: flex; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .log li:first-child { border-top: 0; }
+  .log .t { color: var(--muted); width: 64px; }
+  .log .p { color: var(--muted); margin-left: auto; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  ol { padding-left: 20px; margin: 0 0 16px; }
+  ol li { margin-bottom: 6px; }
+  .small { color: var(--muted); font-size: 14px; }
+  a { color: var(--accent); }
+  footer { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">On-device keyword spotting</p>
+  <h1>Say the word.</h1>
+  <p class="lead">Pick a language, press Start, and say one of the phrases below. The detector runs here in your
+    browser, 80 ms of audio at a time. Your audio never leaves this machine.</p>
+
+  <div class="langs" role="group" aria-label="Language">
+    <button data-lang="en" aria-pressed="true">English</button>
+    <button data-lang="es" aria-pressed="false">Español</button>
+    <button data-lang="zh" aria-pressed="false">中文</button>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="controls">
+    <button class="go" id="go">Start listening</button>
+    <div class="level" title="Microphone level"><i id="level"></i></div>
+  </div>
+  <p class="status" id="status" aria-live="polite">The first start downloads about 35 MB (the language's model and the runtime).</p>
+
+  <ul class="log" id="log" aria-live="polite"></ul>
+
+  <section>
+    <h2>How it works</h2>
+    <ol>
+      <li><b>Encoder</b> (one per language, 21 MB). Every 80 ms, a stack of 18 convolutional blocks turns the audio
+        into a summary of the speech sounds it heard, looking 160 ms ahead.</li>
+      <li><b>Head</b> (one per phrase, 1.1 MB). A small network reads the last 1.28 s of those summaries and gives the
+        probability that its phrase was just said.</li>
+      <li><b>Veto</b> (English). A small decoder checks that the phrase's sounds came in order, which halves the
+        sound-alike words that get through.</li>
+      <li><b>Decision.</b> Fire when the probability passes the phrase's threshold, set for about one false alarm
+        every two hours of speech.</li>
+    </ol>
+    <p class="small">Each detector was trained from six recordings of one speaker plus synthetic speech, and tested
+      on other people. The same models run as a small C program on a laptop CPU in under a millisecond per 80 ms; in
+      the browser they run on onnxruntime's WebAssembly backend.</p>
+  </section>
+
+  <footer class="small">
+    Code and models: <a href="https://github.com/semajyllek/kws-demo">github.com/semajyllek/kws-demo</a>. Or say <a href="./">“diatom”</a>.
+    Code MIT; models CC BY-NC 4.0 (non-commercial).
+  </footer>
+</main>
+<script src="phrases.js"></script>
+</body>
+</html>
