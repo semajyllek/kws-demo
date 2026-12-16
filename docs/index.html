@@ -46,6 +46,7 @@
   #sizes[hidden] { display: none; }
   #sizes span { font-size: 13px; color: rgba(255, 255, 255, .35); }
   #sizes button { font-size: 13px; }
+  #sizes button span { font-size: inherit; color: inherit; text-transform: none; }
   #more { position: fixed; top: 20px; right: 24px; display: flex; gap: 22px; }
   #level { position: fixed; bottom: 0; left: 0; height: 1px; width: 0; background: rgba(255, 255, 255, .25); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -64,9 +65,9 @@
 </nav>
 <nav id="sizes" aria-label="Model size">
   <span>model</span>
-  <button data-size="full" aria-pressed="true" title="full encoder, 21 MB">full</button>
-  <button data-size="S16" aria-pressed="false" title="small encoder (S16), 2.4 MB">small</button>
-  <button data-size="W48" aria-pressed="false" title="tiny encoder (W48), 1.3 MB">tiny</button>
+  <button data-size="full" aria-pressed="true" title="full encoder">full <span>(21.36 MB)</span></button>
+  <button data-size="S16" aria-pressed="false" title="small encoder (S16)">small <span>(2.38 MB)</span></button>
+  <button data-size="W48" aria-pressed="false" title="tiny encoder (W48)">tiny <span>(1.25 MB)</span></button>
 </nav>
 <div id="level"></div>
 <p class="sr">Each time you say the word, a diatom appears and drifts across the screen. Nothing you say leaves your

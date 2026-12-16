@@ -9,9 +9,9 @@ const LANGS = {
 const FLASH_MS = 1200;
 // English also comes in two smaller sizes, each with its own encoder and its own detectors (models/en/<size>/).
 const SIZES = {
-  full: { dir: "", note: "full encoder: 21.4 MB" },
-  S16: { dir: "S16/", note: "small encoder (S16): 2.4 MB, about 6× faster here than full" },
-  W48: { dir: "W48/", note: "tiny encoder (W48): 1.3 MB, about 12× faster here than full" },
+  full: { dir: "", note: "the full encoder" },
+  S16: { dir: "S16/", note: "encoder S16, about 6× faster here than full" },
+  W48: { dir: "W48/", note: "encoder W48, about 12× faster here than full" },
 };
 
 const $ = (id) => document.getElementById(id);
