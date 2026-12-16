@@ -7,14 +7,14 @@
 <meta name="description" content="A keyword spotter for English, Spanish and Mandarin that runs entirely in your browser. Say the phrase; nothing leaves your machine.">
 <style>
   :root {
-    --bg: #ffffff; --panel: #ffffff; --ink: #000000; --muted: #333333; --line: #8a8a8a;
+    --bg: #efeaff; --panel: #ffffff; --ink: #000000; --muted: #333333; --line: #8a8a8a;
     --accent: #5021ff; --accent-ink: #ffffff; --glow: rgba(80, 33, 255, 0.42);
     --coral: #ff3b6b; --teal: #00a88a; --amber: #ffab00;
     --hit: #00a88a; --hit-soft: rgba(0, 168, 138, 0.14); --bar: #d2d2d2; --warn: #c4162a;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #000000; --panel: #0a0a0a; --ink: #ffffff; --muted: #d4d4d4; --line: #5c5c5c;
+      --bg: #0e0a24; --panel: #000000; --ink: #ffffff; --muted: #d4d4d4; --line: #5c5c5c;
       --accent: #9d85ff; --accent-ink: #000000; --glow: rgba(157, 133, 255, 0.5);
       --coral: #ff5c85; --teal: #2ee6bf; --amber: #ffc233;
       --hit: #2ee6bf; --hit-soft: rgba(46, 230, 191, 0.14); --bar: #333333; --warn: #ff8a7a;
@@ -30,10 +30,6 @@
   h1 {
     font-size: clamp(26px, 5vw, 40px); font-weight: 800; line-height: 1.1; letter-spacing: 0.01em;
     text-transform: uppercase; margin: 0 0 18px;
-  }
-  h1::after {
-    content: ""; display: block; width: 96px; height: 5px; margin-top: 14px;
-    background: linear-gradient(90deg, var(--accent), var(--coral) 55%, var(--amber));
   }
   .lead { color: var(--muted); margin: 0 0 28px; max-width: 60ch; }
   .langs { display: inline-flex; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; margin-bottom: 20px; }
