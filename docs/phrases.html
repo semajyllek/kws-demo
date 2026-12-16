@@ -7,15 +7,15 @@
 <meta name="description" content="A keyword spotter for English, Spanish and Mandarin that runs entirely in your browser. Say the phrase; nothing leaves your machine.">
 <style>
   :root {
-    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1c1a; --muted: #6b6862; --line: #e3e0d8;
-    --accent: #2f5fd0; --accent-ink: #ffffff; --hit: #1f9d6b; --hit-soft: rgba(31, 157, 107, 0.14);
-    --bar: #d9d6ce; --warn: #b54a2a;
+    --bg: #ffffff; --panel: #ffffff; --ink: #000000; --muted: #3a3a3a; --line: #8a8a8a;
+    --accent: #0033cc; --accent-ink: #ffffff; --glow: rgba(0, 51, 204, 0.45); --hit: #007a4d;
+    --hit-soft: rgba(0, 122, 77, 0.16); --bar: #c4c4c4; --warn: #b3200f;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #121214; --panel: #1b1b1f; --ink: #ecebe7; --muted: #9a978f; --line: #2c2c31;
-      --accent: #7aa2ff; --accent-ink: #0d1020; --hit: #43d39a; --hit-soft: rgba(67, 211, 154, 0.16);
-      --bar: #34343a; --warn: #ff8a66;
+      --bg: #000000; --panel: #0a0a0a; --ink: #ffffff; --muted: #d0d0d0; --line: #6a6a6a;
+      --accent: #9db8ff; --accent-ink: #000000; --glow: rgba(157, 184, 255, 0.55); --hit: #4dffb0;
+      --hit-soft: rgba(77, 255, 176, 0.16); --bar: #3a3a3a; --warn: #ff9a7a;
     }
   }
   * { box-sizing: border-box; }
@@ -23,7 +23,8 @@
     margin: 0; background: var(--bg); color: var(--ink);
     font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif;
   }
-  main { max-width: 760px; margin: 0 auto; padding: 48px 16px 64px; }
+  body { min-height: 100vh; display: flex; align-items: center; }
+  main { width: min(760px, 100%); margin: 0; padding: 48px 16px 48px clamp(16px, 7vw, 112px); }
   .eyebrow { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
   h1 { font-size: clamp(32px, 7vw, 48px); line-height: 1.1; margin: 0 0 14px; letter-spacing: -0.02em; }
   .lead { color: var(--muted); margin: 0 0 28px; max-width: 60ch; }
@@ -46,9 +47,12 @@
   .tile-foot { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
   .go {
-    border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; font-size: 16px;
-    padding: 12px 22px; border-radius: 12px; cursor: pointer; min-width: 168px;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font: inherit;
+    font-weight: 600; font-size: 16px; padding: 12px 22px; border-radius: 0; cursor: pointer; min-width: 168px;
+    box-shadow: 0 0 14px 2px var(--glow); animation: glow 3.2s ease-in-out infinite;
   }
+  @keyframes glow { 50% { box-shadow: 0 0 26px 6px var(--glow); } }
+  @media (prefers-reduced-motion: reduce) { .go { animation: none; } }
   .go:disabled { opacity: 0.6; cursor: progress; }
   .level { width: 120px; height: 6px; background: var(--bar); border-radius: 3px; overflow: hidden; }
   .level i { display: block; height: 100%; width: 0; background: var(--muted); }
@@ -65,6 +69,10 @@
   .small { color: var(--muted); font-size: 14px; }
   a { color: var(--accent); }
   footer { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 16px; }
+  footer p { margin: 0 0 10px; max-width: 70ch; }
+  .files { list-style: none; padding: 0; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+  .files li { display: flex; gap: 12px; max-width: 420px; padding: 2px 0; }
+  .files .size { margin-left: auto; }
 </style>
 </head>
 <body>
@@ -90,28 +98,17 @@
 
   <ul class="log" id="log" aria-live="polite"></ul>
 
-  <section>
-    <h2>How it works</h2>
-    <ol>
-      <li><b>Encoder</b> (one per language, 21 MB). Every 80 ms, a stack of 18 convolutional blocks turns the audio
-        into a summary of the speech sounds it heard, looking 160 ms ahead.</li>
-      <li><b>Head</b> (one per phrase, 1.1 MB). A small network reads the last 1.28 s of those summaries and gives the
-        probability that its phrase was just said.</li>
-      <li><b>Veto</b> (English). A small decoder checks that the phrase's sounds came in order, which halves the
-        sound-alike words that get through.</li>
-      <li><b>Decision.</b> Fire when the probability passes the phrase's threshold, set for about one false alarm
-        every two hours of speech.</li>
-    </ol>
-    <p class="small">Each detector was trained from six recordings of one speaker plus synthetic speech, and tested
-      on other people. The same models run as a small C program on a laptop CPU in under a millisecond per 80 ms; in
-      the browser they run on onnxruntime's WebAssembly backend.</p>
-  </section>
 
   <footer class="small">
-    Code and models: <a href="https://github.com/semajyllek/kws-demo">github.com/semajyllek/kws-demo</a>. Or say <a href="./">“diatom”</a>.
-    Code MIT; models CC BY-NC 4.0 (non-commercial).
+    <p>Everything runs in this page. The language's encoder, an ONNX model, runs on onnxruntime compiled to
+      WebAssembly; each phrase's detector is a small file read and run in plain JavaScript. These are the files your
+      browser downloads, and you can download them too:</p>
+    <ul class="files" id="files"></ul>
+    <p>The same files run in a small C program on a laptop. Code and every model:
+      <a href="https://github.com/semajyllek/kws-demo">github.com/semajyllek/kws-demo</a>. Or say
+      <a href="./">“diatom”</a>. Code MIT; models CC BY-NC 4.0 (non-commercial).</p>
   </footer>
 </main>
-<script src="phrases.js"></script>
+<script src="phrases.js?v=3"></script>
 </body>
 </html>

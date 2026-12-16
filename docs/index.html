@@ -36,13 +36,12 @@
   #caption.show { opacity: 1; }
   #hint.error { color: #f0a088; }
   nav.langs { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); display: flex; gap: 22px; }
-  nav.langs button, #home, #more a {
+  nav.langs button, #more a {
     background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 15px; letter-spacing: .09em;
     color: rgba(233, 231, 225, .42); cursor: pointer; text-decoration: none; text-transform: lowercase;
   }
   nav.langs button[aria-pressed="true"] { color: rgba(255, 255, 255, .92); border-bottom: 1px dotted rgba(255, 255, 255, .6); }
-  nav.langs button:hover, #home:hover, #more a:hover { color: rgba(255, 255, 255, .85); }
-  #home { position: fixed; top: 20px; left: 24px; }
+  nav.langs button:hover, #more a:hover { color: rgba(255, 255, 255, .85); }
   #more { position: fixed; top: 20px; right: 24px; display: flex; gap: 22px; }
   #level { position: fixed; bottom: 0; left: 0; height: 1px; width: 0; background: rgba(255, 255, 255, .25); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -50,7 +49,6 @@
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
-<a id="home" href="https://semajyllek.github.io/">← home</a>
 <nav id="more" aria-label="More"><a href="phrases.html">other phrases</a><a href="https://github.com/semajyllek/kws-demo">code &amp; models</a></nav>
 <p id="caption" aria-hidden="true"></p>
 <button id="word" aria-label="Start listening">diatom</button>

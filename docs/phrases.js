@@ -1,6 +1,7 @@
 // app.js: the page. Microphone -> capture.js (16 kHz, 80 ms pieces) -> worker.js (encoder + detector) -> tiles.
 const LANGS = {
-  en: [{ text: "hey lumen", hint: "" }],
+  en: [{ text: "hey lumen", hint: "" }, { text: "zorbixmus", hint: "an invented word" },
+       { text: "melchizar", hint: "an invented word" }],
   es: [{ text: "oye lumen", hint: "" }, { text: "francisco", hint: "" }],
   zh: [{ text: "你好米雅", hint: "nǐ hǎo mǐ yǎ" }, { text: "你好小鹿", hint: "nǐ hǎo xiǎo lù" },
        { text: "人口变化", hint: "rénkǒu biànhuà" }],
@@ -13,9 +14,30 @@ let audio = null; // {ctx, stream, node}
 let tiles = [], counts = [], shown = [], msAvg = null;
 
 // Draw one tile per phrase of the current language.
+// List the current language's model files, with sizes, as download links.
+async function listFiles() {
+  const box = $("files"), base = `models/${lang}/`, mine = lang;
+  box.textContent = "";
+  const manifest = await (await fetch(base + "manifest.json", { cache: "no-cache" })).json();
+  const files = [{ file: manifest.encoder, what: "encoder" }, ...manifest.detectors.map((d) => ({ file: d.file, what: "detector" }))];
+  for (const f of files) {
+    const res = await fetch(base + f.file, { method: "HEAD" });
+    if (mine !== lang) return; // the language changed meanwhile
+    const mb = Number(res.headers.get("content-length")) / 1e6;
+    const li = document.createElement("li");
+    li.innerHTML = `<a download></a><span class="what"></span><span class="size"></span>`;
+    li.querySelector("a").href = base + f.file;
+    li.querySelector("a").textContent = f.file;
+    li.querySelector(".what").textContent = f.what;
+    li.querySelector(".size").textContent = mb ? `${mb.toFixed(1)} MB` : "";
+    box.appendChild(li);
+  }
+}
+
 function drawTiles() {
   const box = $("tiles");
   box.textContent = "";
+  listFiles().catch(() => {});
   tiles = LANGS[lang].map((p) => {
     const el = document.createElement("div");
     el.className = "tile";

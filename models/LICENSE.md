@@ -1,6 +1,6 @@
 # Model and image licence
 
-The files in `models/` and `docs/models/` (the three encoders, their browser versions and the ten `.kwd` detectors)
+The files in `models/` and `docs/models/` (the three encoders, their browser versions and the twelve `.kwd` detectors)
 and the diatom images in `docs/diatoms/` are licensed under
 **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)**:
 https://creativecommons.org/licenses/by-nc/4.0/

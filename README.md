@@ -8,15 +8,21 @@ the screen. Say "diatom small" or "diatom large" for another size. The listening
 WebAssembly; about 21 MB downloads the first time. The other phrases are at
 https://semajyllek.github.io/kws-demo/phrases.html .
 
-This repo has the listener (in C, and its port to the browser) and ten prebuilt detectors. The system that builds a
+This repo has the listener (in C, and its port to the browser) and twelve prebuilt detectors. The system that builds a
 detector for a new phrase isn't included: it takes the phrase's spelling and six recordings of someone saying it, and
 trains offline.
 
 | language | phrases |
 |---|---|
-| English | diatom, diatom small, diatom medium, diatom large; hey lumen |
+| English | diatom, diatom small, diatom medium, diatom large; hey lumen; zorbixmus, melchizar |
 | Spanish | francisco, oye lumen |
 | Mandarin | 你好米雅, 你好小鹿, 人口变化 |
+
+### Invented words
+
+zorbixmus and melchizar aren't words, which is the point: a detector needs only the spelling and six recordings. On
+25 more recordings of zorbixmus that it never saw, it caught all 25. Neither fired on any of my other recordings
+(the diatom phrases, "computer", "serious" and others). zorbixmus also fires on "zorbix" alone, the front of the word.
 
 ### The diatom page
 
@@ -77,6 +83,8 @@ Every model, for the C program. A detector needs its language's encoder beside i
 | English | [`diatom_medium.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/en/diatom_medium.kwd) | 1.1 MB | detector: diatom medium |
 | English | [`diatom_small.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/en/diatom_small.kwd) | 1.1 MB | detector: diatom small |
 | English | [`hey_lumen.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/en/hey_lumen.kwd) | 1.1 MB | detector: hey lumen |
+| English | [`melchizar.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/en/melchizar.kwd) | 1.1 MB | detector: melchizar |
+| English | [`zorbixmus.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/en/zorbixmus.kwd) | 1.1 MB | detector: zorbixmus |
 | Spanish | [`encoder-c2036d3c1133.onnx`](https://github.com/semajyllek/kws-demo/raw/main/models/es/encoder-c2036d3c1133.onnx) | 20.5 MB | encoder, shared by the language's detectors |
 | Spanish | [`francisco.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/es/francisco.kwd) | 1.1 MB | detector: francisco |
 | Spanish | [`oye_lumen.kwd`](https://github.com/semajyllek/kws-demo/raw/main/models/es/oye_lumen.kwd) | 1.1 MB | detector: oye lumen |
@@ -116,20 +124,6 @@ microphone:
 
 Every detector was trained from six recordings of one speaker and tested on other people. Noise is mixed in at
 10 dB; far adds real room reverberation and noise at 5 dB.
-
-## How it works
-
-1. **Features.** Each 80 ms of audio becomes 64 log-mel bands every 10 ms.
-2. **Encoder** (one per language, 20 MB at int8). A stack of 18 convolutional blocks, trained to recognise the
-   language's speech sounds, turns the features into one vector every 20 ms. It looks 160 ms ahead.
-3. **Head** (one per phrase, 1.1 MB). A small network reads the last 1.28 s of encoder vectors and gives the
-   probability that the phrase was just said.
-4. **Veto** (English). A small decoder follows the phrase's speech sounds through the encoder's output, and a detection
-   counts only if it heard them in order. That halves the sound-alike words that get through.
-5. **Decision.** Fire when the probability passes the phrase's threshold, then ignore the next 1.5 s.
-
-The encoder runs on onnxruntime, with its depthwise convolutions in hand-written C (`c/dwconv.c`). The head and the
-veto are plain C (`c/kwspot.c`).
 
 ## Licence
 
